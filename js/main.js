@@ -31,7 +31,7 @@
     if (!chemin.endsWith(".webp")) return;
     img.dataset.f = f;
     img.dataset.srcset = `${chemin.replace(/\.webp$/, "_m.webp")} ${Math.round(w / 2)}w, ${chemin.replace(/\.webp$/, "_l.webp")} ${Math.round(w * 2 / 3)}w, ${chemin} ${w}w`;
-    img.dataset.sizes = `(max-width: 767px) ${(f * 100).toFixed(2)}vw, ${(f * 94).toFixed(2)}vw`;
+    img.dataset.sizes = `(max-width: 767px) ${(f * 100).toFixed(2)}vw, ${(f * 85).toFixed(2)}vw`;
   }
   function plan(p, m, dossier) {
     const el = document.createElement("div");
@@ -58,6 +58,9 @@
     el.appendChild(img);
     return el;
   }
+
+  // calques retirés pour la version site (29/11 : la bande rouge et bleue au-dessus de PSG)
+  const MASQUES = { psg: ["barre"], projets: ["barre"] };
 
   // piles où les visuels s'inclinent un peu en 3D au défilement (jamais de texte)
   const INCLINAISON = {
@@ -136,11 +139,13 @@
     const s = document.createElement("section");
     s.className = "slide";
     s.id = b.id;
+    s._manifest = m;
     s.style.aspectRatio = `${m.w} / ${m.h}`;
     // un calque de texte découpé en blocs (zones.py) donne un plan par bloc : chaque légende peut suivre son visuel
     const cartes = new Set((m.carrousels || []).map(c => c.carte));
     m.planes.forEach(p => {
       if (cartes.has(p.id)) return; // remplacée par son carrousel
+      if ((MASQUES[b.id] || []).includes(p.id)) return; // retiré pour le site
       if (p.parts) p.parts.forEach((q, i) => s.appendChild(plan({ ...p, ...q, id: `${p.id}__${i}` }, m, b.id)));
       else s.appendChild(plan(p, m, b.id));
     });
@@ -182,15 +187,15 @@
       s.appendChild(el);
       return el;
     };
-    t("pres__nom pres__nom--prenom", 1132, 1107.2, "ADRIEN");
-    t("pres__nom pres__nom--famille", 972.1, 1241.1, "POIZAT");
+    t("pres__nom pres__nom--prenom", 1345, 1107.2, "ADRIEN"); // 29/11 : même rapport au carré lavande que slide2.png (carré décalé de +136 px)
+    t("pres__nom pres__nom--famille", 1185.1, 1241.1, "POIZAT");
     const mail = t("pres__mail", 1405.1, 1857.3, "pztcontactpro@gmail.com", "a");
     mail.href = "mailto:pztcontactpro@gmail.com";
     mail.dataset.copier = "";
     t("pres__desc", 1404.9, 1988.9,
       "Graphiste &amp; DA freelance, je conçois des identités visuelles, des campagnes publicitaires<br>et des contenus créatifs pour des marques qui veulent se démarquer.");
 
-    const roles = ["Art Director", "Graphic Design", "Motion Design", "Branding"];
+    const roles = ["Art Director", "Graphic Design", "Motion Design", "Branding", "Social Ads"];
     const box = document.createElement("div");
     box.className = "roles";
     const ul = document.createElement("ul");
@@ -203,6 +208,11 @@
     puce.className = "roles__puce";
     s.appendChild(puce);
     s._roles = { ul, puce, n: roles.length };
+    // étoile noire en bas à droite (comme l'ancienne slide Behance), repère 3838 x 2159
+    const etoileNoire = document.createElement("div");
+    etoileNoire.className = "pres__etoile";
+    etoileNoire.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#etoile"/></svg>';
+    s.appendChild(etoileNoire);
     // la photo et le nom posé dessus forment un seul groupe (le nom ne glisse jamais sur la photo)
     s.querySelectorAll(".plan[data-role='visuel'], .pres__nom").forEach(el => { el.classList.add("plan"); el.dataset.prof = "0.22"; el.dataset.groupe = "0"; });
     return s;
@@ -333,42 +343,48 @@
     page.appendChild(s);
   });
 
-  // ---------- animation des rôles (reprend le GIF de Behance) ----------
+  // ---------- animation des rôles : une roue de mots ----------
+  // 29/11 : on arrive sur Graphic Design, avec Art Director au-dessus et Motion Design dessous ;
+  // un mot toutes les 1,5 s ; les mots voisins s'inclinent comme sur un tambour.
+  // Retour au départ seulement quand la slide est à plus d'un écran (jamais sous les yeux).
   function animerRoles(s) {
-    // ordre voulu par Adrien : Art Director (à l'arrivée), puis Graphic Design, Motion Design, Branding, en boucle
     const { ul, puce, n } = s._roles;
-    const items = [...ul.children];
-    let i = 0, minuterie = 0; // premier tour : rien au-dessus d'Art Director
-    const pas = () => items[0].getBoundingClientRect().height;
+    const items = [...ul.children], spans = items.map(li => li.firstChild);
+    const DEPART = n + 1; // liste répétée 3 fois : on part du 2e tour pour avoir un mot au-dessus
+    let i = DEPART, minuterie = 0;
+    const pas = () => items[0].offsetHeight;
+    const style = d => {
+      const a = Math.abs(d);
+      // voisins un peu plus petits, sans déformation (pas d'effet fisheye) ; au-delà, le mot s'efface au lieu d'être coupé
+      return { color: a === 0 ? "#000" : "#cdcdcd", scale: a === 0 ? 1 : 0.913, opacity: Math.max(0, Math.min(1, (1.6 - a) / 0.6)) };
+    };
     const placer = (k, anim) => {
-      const y = -(k - 1) * pas();
+      const y = -(k - 2) * pas(); // la boîte contient 5 places : le mot actif est au milieu
       items.forEach((li, j) => {
-        const actif = j === k;
-        const v = { color: actif ? "#000" : "#ececec", scale: actif ? 1 : 0.913 };
-        if (anim) gsap.to(li.firstChild, { ...v, duration: 0.55, ease: "power2.inOut" });
-        else gsap.set(li.firstChild, v);
+        const v = style(j - k);
+        if (anim) gsap.to(spans[j], { ...v, duration: 0.5, ease: "power3.inOut" }); else gsap.set(spans[j], v);
       });
-      if (anim) gsap.to(ul, { y, duration: 0.55, ease: "power3.inOut" });
-      else gsap.set(ul, { y });
+      if (anim) gsap.to(ul, { y, duration: 0.5, ease: "power3.inOut" }); else gsap.set(ul, { y });
     };
     placer(i, false);
     window.addEventListener("resize", () => placer(i, false));
     if (reduit) return;
     const suivant = () => {
       i += 1;
-      // la puce se replie en losange pendant le changement, comme sur le GIF de Behance
       gsap.timeline()
-        .to(puce, { scale: 0.45, rotation: 45, duration: 0.28, ease: "power2.in" })
-        .to(puce, { scale: 1, rotation: 90, duration: 0.3, ease: "power2.out" })
+        .to(puce, { scale: 0.45, rotation: 45, duration: 0.22, ease: "power2.in" })
+        .to(puce, { scale: 1, rotation: 90, duration: 0.26, ease: "power2.out" })
         .set(puce, { rotation: 0 });
       placer(i, true);
-      if (i >= n * 2) setTimeout(() => { i = n; placer(i, false); }, 600); // même mot : boucle invisible
+      if (i >= DEPART + n) setTimeout(() => { i = DEPART; placer(i, false); }, 560); // même mot un tour plus haut : boucle invisible
     };
-    // repart d'Art Director à chaque arrivée sur la slide
     new IntersectionObserver(([e]) => {
       clearInterval(minuterie);
-      if (e.isIntersecting) { i = 0; placer(i, false); minuterie = setInterval(suivant, 2100); }
-    }, { threshold: 0.35 }).observe(s);
+      if (e.isIntersecting) minuterie = setInterval(suivant, 1500);
+    }, { threshold: 0.3 }).observe(s);
+    new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) { clearInterval(minuterie); i = DEPART; placer(i, false); }
+    }, { rootMargin: "100% 0px" }).observe(s);
   }
 
   // ---------- téléphone : un tap sur une slide l'ouvre en grand, déplaçable au doigt ----------
@@ -432,13 +448,48 @@
     gsap.ticker.lagSmoothing(0);
   }
 
+  // ---------- 29/11 (v4, idée d'Adrien) : Projets More+, les couleurs envahissent le rectangle bleu ----------
+  // On ne voit d'abord que le grand rectangle bleu (la bande arc-en-ciel du haut est retirée). La slide se fixe,
+  // le dégradé arc-en-ciel descend dans le rectangle, à sa largeur exacte, comme s'il l'emportait ; l'étoile blanche
+  // reste à sa place et tourne. Puis tout s'arrête et le défilement reprend. On remonte, ça rembobine.
+  function momentProjets(s) {
+    const bloc = s.querySelector('.plan[data-id="bloc"]');
+    if (!bloc) return;
+    const m = s._manifest, b = m.planes.find(q => q.id === "bloc");
+    // étoile mesurée dans bloc.webp (3639 x 843) : centre x 3135, y 421,5, rayon 503 (pointes haute et basse coupées par le rectangle)
+    const couleurs = document.createElement("div");
+    couleurs.className = "projets__couleurs";
+    couleurs.style.cssText = `left:${b.x / m.w * 100}%;top:${b.y / m.h * 100}%;width:${b.w / m.w * 100}%;height:${b.h / m.h * 100}%`;
+    couleurs.innerHTML = '<div class="projets__degrade"></div><svg class="projets__etoile" viewBox="0 0 100 100" style="left:' +
+      ((3135 - 503) / b.w * 100) + '%;top:' + ((421.5 - 503) / b.h * 100) + '%;width:' + (1006 / b.w * 100) + '%"><use href="#etoile"/></svg>';
+    s.appendChild(couleurs);
+    const degrade = couleurs.firstChild, etoile = couleurs.lastChild;
+    gsap.timeline({ scrollTrigger: { trigger: s, start: "center center", end: "+=75%", pin: true, scrub: 0.4 } })
+      .fromTo(degrade, { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "power2.inOut" }, 0)
+      .fromTo(degrade, { backgroundPosition: "100% 50%" }, { backgroundPosition: "0% 50%", duration: 1, ease: "none" }, 0) // finit sur le dégradé complet, du bleu au jaune
+      .fromTo(etoile, { rotation: 0 }, { rotation: 90, duration: 1, ease: "power1.inOut" }, 0);
+  }
+
+  // ---------- 29/11 (v3) : fragment 02, le fond de la page vire au noir en suivant le défilement ----------
+  // Court (35 % de la hauteur d'écran) ; les bords de la slide fragment sont fondus dans le noir. Retour au blanc avant Instagram.
+  function momentFragment(s) {
+    const sombre = v => document.documentElement.classList.toggle("sombre", v);
+    const insta = document.querySelector("#instagram");
+    gsap.fromTo(document.documentElement, { backgroundColor: "#ffffff" }, { backgroundColor: "#000000", ease: "none",
+      scrollTrigger: { trigger: s, start: "top 70%", end: "top 35%", scrub: true, onUpdate: self => sombre(self.progress > 0.5) } });
+    if (insta) gsap.fromTo(document.documentElement, { backgroundColor: "#000000" }, { backgroundColor: "#ffffff", ease: "none", immediateRender: false,
+      scrollTrigger: { trigger: insta, start: "top 70%", end: "top 35%", scrub: true, onUpdate: self => sombre(self.progress < 0.5) } });
+  }
+
   document.querySelectorAll(".slide").forEach((s, idx) => {
     if (s._roles) animerRoles(s);
     if (reduit) return;
+    if (s.id === "projets") { momentProjets(s); return; } // slide titre fixe : le rectangle et ses couleurs restent calés
+    if (s.id === "fragment") momentFragment(s);
     const vid = s.querySelector(":scope > .slide__video"); // pas les vidéos des blocs imbriqués (duo)
     if (vid) {
       gsap.from(vid, { opacity: 0, scale: 0.97, duration: 1.1, ease: "power3.out",
-        scrollTrigger: { trigger: s, start: "top 85%", toggleActions: "play none none reverse" } });
+        scrollTrigger: { trigger: s, start: "top 85%", toggleActions: "play none none none" } });
     }
     const H = () => s.getBoundingClientRect().height;
     if (s._carrousels) {
@@ -481,11 +532,13 @@
       const role = el.dataset.role;
       const decor = role === "fond" || role === "etoile";
       const img = el.firstElementChild;
-      const prof = s._carrousels ? 0 : decor ? d * 1.5 : parseFloat(el.dataset.prof || "0");
+      // 29/11 : les formes de fond restent fixes, coupées net au bord de la slide (comme sur Behance) ;
+      // l'étoile garde son mouvement ; les visuels bougent plus fort et débordent du cadre
+      const prof = s._carrousels || role === "fond" ? 0 : decor ? d * 1.5 : parseFloat(el.dataset.prof || "0");
       if (prof) {
         el.classList.add("plan--bouge");
         el.style.setProperty("--md", (Math.abs(prof) * (decor ? 30 : 24)).toFixed(1));
-        const amp = () => (mobile.matches ? 0.12 : decor ? 0.26 : 0.34) * prof * H();
+        const amp = () => (mobile.matches ? 0.12 : decor ? 0.26 : 0.46) * prof * H();
         if (s.id === "presentation") {
           // la photo (et le nom posé dessus) arrive un peu plus bas puis se cale sur le texte, et y reste
           gsap.fromTo(el, { y: () => amp() }, { y: 0, ease: "none",
@@ -522,17 +575,17 @@
       parGroupe.forEach(els => {
         const prof = parseFloat(els[0].dataset.prof || "0");
         const imgs = els.map(el => el.firstElementChild);
-        const declencheur = prof ? els.reduce((a, el) => (el.offsetTop < a.offsetTop ? el : a)) : s;
+        const haut = () => Math.min(...els.map(el => el.offsetTop), s.offsetHeight * 0.3);
         gsap.from(imgs, {
           opacity: 0, y: prof ? 60 + prof * 130 : 26, scale: prof > 0.2 ? 0.96 : 1,
           duration: prof ? 1.2 : 0.9, ease: "power3.out",
           delay: Math.min(0.25, els[0].offsetLeft / larg * 0.25),
-          scrollTrigger: { trigger: declencheur, start: prof ? "top 94%" : "top 78%", toggleActions: "play none none reverse" },
+          scrollTrigger: { trigger: s, start: () => prof ? `top+=${Math.round(haut())} 94%` : "top 78%", toggleActions: "play none none none" },
         });
       });
     }
     // seules les slides proches de l'écran gardent leurs calques prêts à bouger (fluidité)
-    ScrollTrigger.create({ trigger: s, start: "top bottom+=40%", end: "bottom top-=40%", toggleClass: "is-proche" });
+    ScrollTrigger.create({ trigger: s, start: () => `top bottom+=${Math.round(innerHeight * 1.5)}`, end: () => `bottom top-=${Math.round(innerHeight * 1.5)}`, toggleClass: "is-proche", invalidateOnRefresh: true }); // 29/11 : préparé 1,5 écran avant (plus de bandes blanches en remontant vite)
   });
   // ---------- profondeur à la souris (ordinateur) : les groupes en avant suivent un peu le curseur ----------
   if (!reduit && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {

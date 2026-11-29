@@ -369,3 +369,57 @@ html.en-intro .contact, html.en-intro .astuce { opacity: 0 !important; }
 
 /* un peu plus d'air après les carrousels XTB (la slide reste fixe un moment) */
 #xtb { margin-bottom: calc(var(--largeur-slide) * 0.03); }
+
+/* ---------- 29/11 (8e retour) ---------- */
+/* dézoom de 10 % et chaque slide tient entière dans l'écran (la couverture n'est plus coupée) */
+:root { --largeur-slide: min(85vw, calc((100svh - 48px) * 16 / 9)); }
+@media (max-width: 767px) { :root { --largeur-slide: 100vw; } }
+/* la couverture arrive centrée dans l'écran */
+#couverture { margin-top: max(0px, calc((100svh - var(--largeur-slide) * 2262 / 3900) / 2)); }
+
+/* rôles : Graphic Design au centre, un mot visible au-dessus et au-dessous */
+.roles {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+.roles__item span { will-change: transform; }
+
+/* Marianne Éducation : même marque, blocs rapprochés (écart visible ≈ 2,5 % de la slide) */
+#medibox { margin-top: calc(var(--largeur-slide) * -0.019); }
+#modeles { margin-top: calc(var(--largeur-slide) * -0.049); }
+#videos { margin-top: calc(var(--largeur-slide) * -0.056); }
+#stories { margin-top: calc(var(--largeur-slide) * -0.072); }
+
+/* Projets More+ : le dégradé arc-en-ciel descend dans le rectangle bleu, l'étoile tourne sur place */
+.projets__couleurs { position: absolute; overflow: hidden; pointer-events: none; z-index: 2; background: #001efe; } /* même bleu que le rectangle : cache son étoile d’origine */
+.projets__degrade {
+  position: absolute; inset: 0; clip-path: inset(0% 0% 100% 0%);
+  background: linear-gradient(90deg, #0042fd 0%, #8c1aff 18%, #ed0eb9 34%, #f73116 50%, #f7760d 64%, #f9bd1b 78%, #fce162 88%, #fefdb2 100%);
+  background-size: 125% 100%;
+}
+.projets__etoile { position: absolute; aspect-ratio: 1; fill: #fff; will-change: transform; }
+
+/* fragment 02 : le noir de la slide déborde sur la page (fond piloté au défilement) */
+html.sombre .contact { background: var(--blanc); color: var(--noir); }
+html.sombre .contact .contact__etoile { fill: var(--noir); }
+html.sombre .contact:hover { background: var(--pzt); color: var(--blanc); }
+html.sombre .contact:hover .contact__etoile { fill: var(--blanc); }
+/* motion : tout est collé, ça s'imbrique */
+#motion, #bandeau_abel, #paroles, #meet_me_halfway, #bandeau_cyberpunk, #cyberpunk_trio, #cyberpunk { margin-top: 0; }
+#trinity_cd { margin-top: calc(var(--largeur-slide) * 0.03); }
+#trinity_teaser, #trinity_duo { margin-top: calc(var(--largeur-slide) * 0.012); }
+/* Trailer + DIGITVL MAGAZINE : côte à côte, sans débord */
+.slide--duo { gap: calc(var(--largeur-slide) * 0.012); }
+.slide--duo > .slide { min-width: 0; }
+.slide--duo > .slide + .slide { margin-top: 0; }
+@media (max-width: 767px) { .slide--duo > .slide + .slide { margin-top: calc(var(--largeur-slide) * 0.012); } }
+/* Trinity : la slide reste blanche dans l'univers noir */
+#trinity_cd { background: var(--blanc); }
+/* fragment : le fond est piloté sur <html> (body transparent) ; bords de la slide fondus dans le noir */
+body { background: transparent; }
+#fragment::after { content: ""; position: absolute; inset: -1px; pointer-events: none; box-shadow: inset 0 0 calc(var(--largeur-slide) * 0.04) calc(var(--largeur-slide) * 0.02) #000; }
+
+/* 29/11 : rôles sans fondu coupant (la boîte fait 5 places, les mots du bord s'effacent) ; étoile noire en bas à droite */
+.roles { top: calc((149 - 254) / 3838 * 100cqw); height: calc((762 + 508) / 3838 * 100cqw); -webkit-mask-image: none; mask-image: none; }
+.pres__etoile { position: absolute; left: calc((3700 - 75) / 3838 * 100%); top: calc((1950 - 75) / 2159 * 100%); width: calc(150 / 3838 * 100%); }
+.pres__etoile svg { display: block; width: 100%; height: auto; fill: var(--noir); }

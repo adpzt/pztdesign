@@ -11,11 +11,11 @@
    "w": 1499,
    "h": 1563,
    "depth": 0.3,
-   "blend": "normal",
+   "blend": "multiply",
    "role": "visuel",
    "fx": [],
    "suit": null,
-   "retouche": "transparent",
+   "retouche": "export PSD Adrien, fond blanc, affiché en produit",
    "recale": true
   }
  ]
