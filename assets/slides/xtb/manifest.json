@@ -481,9 +481,9 @@
   {
    "id": "legende",
    "src": "legende.webp",
-   "x": 3114,
+   "x": 3095,
    "y": 176,
-   "w": 576,
+   "w": 595,
    "h": 144,
    "depth": 0.08,
    "blend": "normal",
